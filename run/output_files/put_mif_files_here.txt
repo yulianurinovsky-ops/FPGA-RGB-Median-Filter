@@ -1,0 +1,1 @@
+Save red.mif, green.mif and blue.mif in this folder.

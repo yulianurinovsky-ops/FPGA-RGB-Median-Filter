@@ -1,0 +1,36 @@
+# Machine-specific caches and temporary files.
+.venv/
+.idea/
+__pycache__/
+*.pyc
+*.wlf
+*.qws
+*.qdb
+*.qpg
+*.qtl
+*.mpf
+*.cr.mti
+modelsim.ini
+transcript
+**/work/
+**/db/
+**/incremental_db/
+**/greybox_tmp/
+simulation/run_birds/
+*.bak
+*.zip
+
+# Keep the supplied bitstreams, memory exports and compact verification reports.
+run/output_files/*
+!run/output_files/*.mif
+!run/output_files/*.raw
+!run/output_files/*.bmp
+!run/output_files/*.png
+!run/output_files/*.sof
+!run/output_files/*.jdi
+!run/output_files/*.sld
+!run/output_files/*.pin
+!run/output_files/*.summary
+!run/output_files/*.flow.rpt
+!run/output_files/*.txt
+!run/output_files/*.json

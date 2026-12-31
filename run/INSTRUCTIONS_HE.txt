@@ -1,0 +1,38 @@
+FPGA RGB Median Filter — הוראות עבודה (DE2-115)
+
+הפרויקט מבוסס על הקוד המקורי, ומיועד ל-Cyclone IV E, EP4CE115F29C7, שעון 50MHz.
+קוד הסינון נשאר כפי שהיה. המימוש הוא Median of Medians למסכת 3x3, לא מדיאן מדויק של תשעה פיקסלים.
+
+1. Quartus
+- לפתוח run/yulian.qpf (אין צורך בנתיב C:\\yulian_original).
+- קיימות שלוש גרסאות: yulian_red / yulian_green / yulian_blue.
+- בכל גרסה מופעלת גישה In-System Memory Content Editor לערוץ אחד; אין להניח ששלושת ערוצי הצבע נכנסים יחד לרכיב.
+- דוחות שסופקו בזיפ מצביעים על קומפילציה מוצלחת של כל גרסה בנפרד וללא Slack שלילי ב-50MHz.
+- אם משנים רכיבי חומרה, יש לקמפל מחדש לפני הצריבה.
+
+2. ModelSim
+- לפתוח את ModelSim Intel FPGA Edition, וב-Transcript לבצע cd לתיקיית השורש של המאגר.
+- להריץ: do simulation/run_rgb.do
+- הסימולציה משתמשת ב-tb_proj_top בשעון 50MHz. הסיום הצפוי מסומן ב-done=1.
+- לבדוק שה-ROM נטען כראוי, ולחלץ את שלושת מערכי RAM בעזרת mem list ו-mem save לפי ההוראות בסקריפט.
+- טרם בוצעה הרצה מחדש של הסימולציה המתוקנת בסביבת הפיתוח המקומית של ChatGPT.
+
+3. לוח — רק לאחר אימות תזמון, פינים ומתח הלוח
+- לחבר את לוח DE2-115 לכוח ול-USB-Blaster לפי מדריך הלוח.
+- ב-Programmer לבחור את קובץ yulian_red.sof שבתיקיית output_files.
+- לפי הוראות הזיפ, SW1 למטה, SW0 למעלה ואז למטה (איפוס), SW1 למעלה (התחלה). LEDG0 אמורה לסמן done.
+- ב-In-System Memory Content Editor לקרוא RAMR ולשמור בשם red.mif.
+- לחזור עם yulian_green.sof ו-RAMG (green.mif), ו-yulian_blue.sof ו-RAMB (blue.mif).
+- קובצי SOF אלה הם קובצי הצריבה שסופקו בזיפ; הם לא נבנו מחדש כאן.
+
+4. שחזור תמונה
+- קובצי red.mif, green.mif, blue.mif נמצאים ב-run/output_files.
+- משורש המאגר:
+  python -m pip install -r requirements.txt
+  python image_tests/mem_to_image.py run/output_files --format mif --noisy-image image_tests/output/Birds_256/Birds_256_noisy.png --verify
+- הפלט: result.png, result.bmp, result.raw, compare.bmp.
+- אפשר גם להשתמש בממיר VHDL: ב-ModelSim לבצע cd לתיקיית run, לקמפל mif_to_raw.vhd ולסמלץ את work.mif_to_raw (run 1 us).
+- הממירים הופכים את סדר הבתים בתוך כל שורת RAM בלבד. שורות ROM נשארות ללא היפוך.
+- תוצאת הזיפ נבדקה מול חישוב עצמאי: 65,536 מתוך 65,536 פיקסלי RGB תואמים לאחר התיקון.
+
+יש לשמור על קובצי ה-MIF המקוריים ולהימנע מדריסת קובצי תוצאות אם מתכננים השוואות נוספות.
