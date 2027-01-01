@@ -1,10 +1,11 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use std.textio.all;
 --------------------------------
 entity mif_to_raw is
    generic
-      (file_path  : string := "output_files/";
+      (file_path  : string := "board_results/";
        red_file   : string := "red.mif";
        green_file : string := "green.mif";
        blue_file  : string := "blue.mif";
@@ -13,13 +14,15 @@ entity mif_to_raw is
        -- noisy input image, for the comparison picture
        rom_path   : string := "./";
        comp_file  : string := "compare.bmp";
-       -- RAM pixel 0 occupies bits 7:0; exported words are MSB first.
+       -- RAM pixel 0 occupies bits 4:0; exported words are MSB first.
        ram_lsb_first : boolean := true);
 end entity mif_to_raw;
 -------------------------------
 architecture arc_mif_to_raw of mif_to_raw is
    constant pic_width  : integer := 256;
    constant pic_height : integer := 256;
+   constant pixel_bits : integer := 5;
+   constant word_width : integer := pic_width * pixel_bits;
    type byte_file is file of character;
    type row_arr   is array (0 to pic_width-1) of integer range 0 to 255;
    type color_arr is array (0 to pic_height-1) of row_arr;
@@ -52,7 +55,11 @@ architecture arc_mif_to_raw of mif_to_raw is
       variable l            : line;
       variable addr_base    : integer := 10;
       variable data_base    : integer := 16;
-      variable digits       : integer := 2;   -- digits in one pixel
+      variable digit_bits   : integer := 4;   -- HEX: 4 bits per digit, BIN: 1
+      variable word         : std_logic_vector(word_width-1 downto 0);
+      variable count        : integer;
+      variable width_seen   : boolean := false;
+      variable depth_seen   : boolean := false;
       variable first, last  : integer;
       variable pos, value   : integer;
       variable rows         : integer := 0;
@@ -66,7 +73,13 @@ architecture arc_mif_to_raw of mif_to_raw is
       severity failure;
       while not endfile(mif_source) loop
          readline(mif_source, l);
-         if has(l.all, "ADDRESS_RADIX") then
+         if has(l.all, "WIDTH") and not has(l.all, "--") then
+            assert has(l.all, "1280") report "Expected WIDTH=1280 in " & name severity failure;
+            width_seen := true;
+         elsif has(l.all, "DEPTH") and not has(l.all, "--") then
+            assert has(l.all, "256") report "Expected DEPTH=256 in " & name severity failure;
+            depth_seen := true;
+         elsif has(l.all, "ADDRESS_RADIX") then
             if    has(l.all, "HEX") then addr_base := 16;
             elsif has(l.all, "BIN") then addr_base := 2;
             end if;
@@ -76,7 +89,7 @@ architecture arc_mif_to_raw of mif_to_raw is
             severity failure;
             if has(l.all, "BIN") then
                data_base := 2;
-               digits    := 8;
+               digit_bits := 1;
             end if;
          elsif has(l.all, ":") and not has(l.all, "--") then
             -- address: "5" or "[5..9]"
@@ -98,19 +111,40 @@ architecture arc_mif_to_raw of mif_to_raw is
             end if;
             assert (first >= 0 and last < pic_height and first <= last)
                report "invalid address range in " & name severity failure;
-            -- ROM pixel 0 is in the MSBs; RAM pixel 0 is in the LSBs.
-            while digit(l(pos)) < 0 loop
+            -- Read a full packed word, allowing leading zeros to be omitted.
+            -- HEX digits are not individual pixels; extract groups of 5 bits.
+            word := (others => '0');
+            count := 0;
+            pos := pos + 1;
+            while pos <= l.all'length loop
+               exit when digit(l(pos)) >= 0;
+               assert l(pos) /= ';' report "missing data in " & name severity failure;
                pos := pos + 1;
             end loop;
+            while pos <= l.all'length loop
+               exit when digit(l(pos)) < 0;
+               value := digit(l(pos));
+               assert value < data_base report "invalid data digit in " & name severity failure;
+               assert count + digit_bits <= word_width
+                  report "word wider than 1280 bits in " & name severity failure;
+               word := std_logic_vector(shift_left(unsigned(word), digit_bits));
+               word(digit_bits-1 downto 0) := std_logic_vector(to_unsigned(value, digit_bits));
+               count := count + digit_bits;
+               pos := pos + 1;
+            end loop;
+            assert count > 0 report "missing data word in " & name severity failure;
+            while pos <= l.all'length loop
+               exit when l(pos) = ';';
+               assert l(pos) = ' ' or l(pos) = character'val(9)
+                  report "invalid trailing data in " & name severity failure;
+               pos := pos + 1;
+            end loop;
+            assert pos <= l.all'length report "missing semicolon in " & name severity failure;
             for i in row'range loop
-               value := 0;
-               for d in 1 to digits loop
-                  assert digit(l(pos)) >= 0 and digit(l(pos)) < data_base
-                     report "short data word in " & name
-                  severity failure;
-                  value := value * data_base + digit(l(pos));
-                  pos   := pos + 1;
-               end loop;
+               value := to_integer(unsigned(word(word_width - i*pixel_bits - 1 downto
+                                                  word_width - (i+1)*pixel_bits)));
+               -- Expand 5 to 8 bits: repeat the three MSBs.
+               value := value * 8 + value / 4;
                if lsb_first then
                   row(row'high-i) := value;
                else
@@ -126,6 +160,7 @@ architecture arc_mif_to_raw of mif_to_raw is
          end if;
       end loop;
       file_close(mif_source);
+      assert width_seen and depth_seen report "Missing WIDTH/DEPTH in " & name severity failure;
       assert (rows = pic_height)
          report name & " has " & integer'image(rows) & " rows"
       severity failure;

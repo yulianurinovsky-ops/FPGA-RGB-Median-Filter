@@ -1,22 +1,21 @@
 """Reconstruct RGB images from ModelSim MEM hex dumps or Quartus RAM MIFs.
 
-RAM words are 2048 bits, one per row. The core's Conv_Arr_2_stdV stores the
-first pixel in bits 7:0; exported words print the MSB first. Reverse bytes
-within each RAM word, not the order of rows and not the bits within a byte.
+RAM words are 1280 bits (256 x 5), one per row. Conv_Arr_2_stdV stores
+column 0 in bits 4:0; exported words print the MSB first. Reverse the
+order of 5-bit pixel groups, not bits, bytes, or row addresses. Expand
+5-bit values to 8-bit display values by MSB replication.
 ROM initialization files have the opposite (MSB-first) packing.
 
 Examples, from repository root:
-  python image_tests/mem_to_image.py run/output_files --format mif
+  python image_tests/mem_to_image.py run/board_results --format mif
   python image_tests/mem_to_image.py simulation/run_birds --format mem
-  python image_tests/mem_to_image.py run/output_files --format mif --noisy-image image_tests/output/Birds_256/Birds_256_noisy.png --verify
+  python image_tests/mem_to_image.py run/board_results --format mif --noisy-image image_tests/output/Birds_256/Birds_256_noisy.png --verify
 """
 from pathlib import Path
 import argparse
 import re
 
-WIDTH = HEIGHT = 256
-WORD_BITS = WIDTH * 8
-HEX_DIGITS = WIDTH * 2
+from pixel_format import WIDTH, HEIGHT, PIXEL_BITS, WORD_BITS, HEX_DIGITS, median_of_medians_5bit
 CHANNELS = ("red", "green", "blue")
 RADIX = {"BIN": 2, "OCT": 8, "DEC": 10, "UNS": 10, "HEX": 16}
 
@@ -27,8 +26,14 @@ def decode_word(token, base, *, msb_first=False):
         raise ValueError(f"Invalid data word: {token[:40]!r}; expected BIN or HEX, no X/U/Z values")
     if len(token) > (WORD_BITS if base == 2 else HEX_DIGITS):
         raise ValueError(f"Data word exceeds {WORD_BITS} bits")
-    row = int(token, base).to_bytes(WIDTH, "big")
-    return row if msb_first else row[::-1]
+    word = int(token, base)
+    mask = (1 << PIXEL_BITS) - 1
+    # Extract pixels from LSB to MSB. RAM uses LSB-first; ROM uses MSB-first.
+    row = [(word >> (i * PIXEL_BITS)) & mask for i in range(WIDTH)]
+    if msb_first:
+        row.reverse()
+    # Use the same expansion as pixel_format.expand_rgb and the VHDL converter.
+    return bytes((value << 3) | (value >> 2) for value in row)
 
 
 def read_mem(path: Path, *, msb_first=False) -> bytes:
@@ -128,10 +133,7 @@ def read_rgb(directory, kind="auto", *, msb_first=False):
 def verify_filter(result, noisy):
     """Independent reference for the actual row-median-of-medians algorithm."""
     import numpy as np
-    src = np.asarray(noisy, dtype=np.uint8)
-    pad = np.pad(src, ((1, 1), (1, 1), (0, 0)), mode="edge")
-    windows = np.lib.stride_tricks.sliding_window_view(pad, (3, 3), axis=(0, 1))
-    reference = np.median(np.median(windows, axis=-1), axis=-1).astype(np.uint8)
+    _, reference = median_of_medians_5bit(noisy)
     exact = np.all(np.asarray(result) == reference, axis=2)
     count = int(exact.sum())
     print(f"Median-of-medians verification: {count}/{HEIGHT * WIDTH} RGB pixels match")
@@ -180,7 +182,7 @@ def main():
     parser.add_argument("mem_dir", type=Path, help="Folder containing three RAM memory dumps")
     parser.add_argument("--format", choices=("auto", "mif", "mem"), default="auto")
     parser.add_argument("--output", type=Path, help="Output PNG or BMP path")
-    parser.add_argument("--msb-first", action="store_true", help="Do not reverse bytes within each row")
+    parser.add_argument("--msb-first", action="store_true", help="Use MSB-first pixel groups (for ROM data, not current RAM)")
     parser.add_argument("--noisy-image", type=Path, help="Optional comparison image")
     parser.add_argument("--verify", action="store_true", help="Compare every pixel against the Python median-of-medians reference")
     args = parser.parse_args()

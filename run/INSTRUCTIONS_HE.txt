@@ -1,38 +1,49 @@
-FPGA RGB Median Filter — הוראות עבודה (DE2-115)
+FPGA RGB Median Filter — גרסת 5 ביט לערוץ (RGB555)
 
-הפרויקט מבוסס על הקוד המקורי, ומיועד ל-Cyclone IV E, EP4CE115F29C7, שעון 50MHz.
-קוד הסינון נשאר כפי שהיה. המימוש הוא Median of Medians למסכת 3x3, לא מדיאן מדויק של תשעה פיקסלים.
+המערכת נועדה ל-DE2-115 / Cyclone IV E, EP4CE115F29C7, בתדר 50MHz.
+השינוי: 5 ביט לכל ערוץ בכל פיקסל; 256 עמודות ו-256 שורות נשארות ללא שינוי.
+בכל זיכרון: WIDTH=1280, DEPTH=256, כתובת 8 ביט, וקטור (1279 downto 0).
+ה-MIF נוצר מחדש מהתמונה המלוכלכת המקורית ע"י לקיחת 5 הביטים המשמעותיים.
+תמונות PNG/BMP וקובץ RAW נשארים 8 ביט לכל ערוץ.
+
+חשוב: קובצי SOF, דוחות ויציאות RAM מהגרסה הקודמת של 8 ביט אינם מתאימים.
+הם נשמרו בהיסטוריית Git אך הוסרו מתיקיית הפלט הפעילה. אין לצרוב אותם.
+להוריד את הגרסה הנוכחית לתיקייה חדשה ולבצע קומפילציה מחדש.
 
 1. Quartus
-- לפתוח run/yulian.qpf (אין צורך בנתיב C:\\yulian_original).
-- קיימות שלוש גרסאות: yulian_red / yulian_green / yulian_blue.
-- בכל גרסה מופעלת גישה In-System Memory Content Editor לערוץ אחד; אין להניח ששלושת ערוצי הצבע נכנסים יחד לרכיב.
-- דוחות שסופקו בזיפ מצביעים על קומפילציה מוצלחת של כל גרסה בנפרד וללא Slack שלילי ב-50MHz.
-- אם משנים רכיבי חומרה, יש לקמפל מחדש לפני הצריבה.
+- לפתוח run/yulian.qpf.
+- לבחור Project > Revisions: yulian_blue / yulian_red / yulian_green.
+- Processing > Start Compilation לכל גרסה בנפרד.
+- לבדוק Flow Summary: 0 שגיאות, ניצול משאבים, מספר ביטי זיכרון ו-Timing Analyzer.
+- לאחר קומפילציה תקינה ייווצר SOF חדש ב-run/output_files.
+- הקוד והפינים של הלוח נשמרו; כתובת הזיכרון עדיין 8 ביט.
 
-2. ModelSim
-- לפתוח את ModelSim Intel FPGA Edition, וב-Transcript לבצע cd לתיקיית השורש של המאגר.
-- להריץ: do simulation/run_rgb.do
-- הסימולציה משתמשת ב-tb_proj_top בשעון 50MHz. הסיום הצפוי מסומן ב-done=1.
-- לבדוק שה-ROM נטען כראוי, ולחלץ את שלושת מערכי RAM בעזרת mem list ו-mem save לפי ההוראות בסקריפט.
-- טרם בוצעה הרצה מחדש של הסימולציה המתוקנת בסביבת הפיתוח המקומית של ChatGPT.
+2. ModelSim (משורש המאגר):
+  do simulation/run_rgb.do
+- הסקריפט מפעיל את tb_proj_top בתדר 50MHz.
+- לבדוק done=1 וטעינת ROM, ומערכי RAM ב-256x1280.
+- לייצא RAMmemR.mem / RAMmemG.mem / RAMmemB.mem לפי ההוראות בסקריפט.
+- הסימולציה החדשה עדיין לא הורצה כאן.
 
-3. לוח — רק לאחר אימות תזמון, פינים ומתח הלוח
-- לחבר את לוח DE2-115 לכוח ול-USB-Blaster לפי מדריך הלוח.
-- ב-Programmer לבחור את קובץ yulian_red.sof שבתיקיית output_files.
-- לפי הוראות הזיפ, SW1 למטה, SW0 למעלה ואז למטה (איפוס), SW1 למעלה (התחלה). LEDG0 אמורה לסמן done.
-- ב-In-System Memory Content Editor לקרוא RAMR ולשמור בשם red.mif.
-- לחזור עם yulian_green.sof ו-RAMG (green.mif), ו-yulian_blue.sof ו-RAMB (blue.mif).
-- קובצי SOF אלה הם קובצי הצריבה שסופקו בזיפ; הם לא נבנו מחדש כאן.
+3. הלוח — רק לאחר בדיקת קומפילציה, תזמון ופינים
+- להתחבר דרך USB-Blaster ולהשתמש ב-JTAG, RUN.
+- לצרוב את yulian_blue.sof החדש, SW1 למטה, SW0 למעלה ואז למטה, SW1 למעלה.
+- לחכות ל-LEDG0, לפתוח In-System Memory Content Editor, לקרוא RAMB ולשמור blue.mif.
+- לשמור בתיקייה run/board_results (ליצור אותה לפני הייצוא).
+- לחזור עם yulian_red.sof ו-RAMR (red.mif), ו-yulian_green.sof ו-RAMG (green.mif).
+- לוודא רוחב 1280 ועומק 256 בכל MIF ולשמור לפני הצריבה הבאה.
 
-4. שחזור תמונה
-- קובצי red.mif, green.mif, blue.mif נמצאים ב-run/output_files.
-- משורש המאגר:
+4. שחזור ואימות התמונה (טרמינל Python משורש המאגר):
   python -m pip install -r requirements.txt
-  python image_tests/mem_to_image.py run/output_files --format mif --noisy-image image_tests/output/Birds_256/Birds_256_noisy.png --verify
+  python image_tests/mem_to_image.py run/board_results --format mif --noisy-image image_tests/output/Birds_256/Birds_256_noisy.png --verify
+- הממיר קורא קבוצות של 5 ביט, מתקן היפוך אופקי, ומרחיב כל ערוץ ל-8 ביט.
 - הפלט: result.png, result.bmp, result.raw, compare.bmp.
-- אפשר גם להשתמש בממיר VHDL: ב-ModelSim לבצע cd לתיקיית run, לקמפל mif_to_raw.vhd ולסמלץ את work.mif_to_raw (run 1 us).
-- הממירים הופכים את סדר הבתים בתוך כל שורת RAM בלבד. שורות ROM נשארות ללא היפוך.
-- תוצאת הזיפ נבדקה מול חישוב עצמאי: 65,536 מתוך 65,536 פיקסלי RGB תואמים לאחר התיקון.
+- אפשר גם לסמלץ mif_to_raw.vhd כאשר תיקיית העבודה היא run/ (קורא board_results/).
+- לא לדרוס תוצאות חומרה מתוצאות אחרות.
 
-יש לשמור על קובצי ה-MIF המקוריים ולהימנע מדריסת קובצי תוצאות אם מתכננים השוואות נוספות.
+5. בדיקות תוכנה (אינן תחליף לסימולציה/צריבה):
+  python -m unittest discover -s tests -v
+  python image_tests/reference_5bit.py
+תמונת הייחוס הצפויה נמצאת ב-image_tests/output/Birds_256/reference_5bit.
+נבדקו כל קובצי ה-ROM והמרות BIN/HEX של 5 ביט; כל 65,536 פיקסלי הייחוס תואמים.
+יש לבצע קומפילציה חדשה ומדידה על הלוח כדי לאמת שהתכנון נכנס לרכיב ופועל בפועל.

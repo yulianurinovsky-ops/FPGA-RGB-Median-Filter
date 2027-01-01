@@ -44,17 +44,17 @@ ENTITY ROM_BLUE IS
 	(
 		address		: IN STD_LOGIC_VECTOR (7 DOWNTO 0);
 		clock		: IN STD_LOGIC  := '1';
-		q		: OUT STD_LOGIC_VECTOR (2047 DOWNTO 0)
+		q		: OUT STD_LOGIC_VECTOR (1279 DOWNTO 0)
 	);
 END ROM_BLUE;
 
 
 ARCHITECTURE SYN OF rom_blue IS
 
-	SIGNAL sub_wire0	: STD_LOGIC_VECTOR (2047 DOWNTO 0);
+	SIGNAL sub_wire0	: STD_LOGIC_VECTOR (1279 DOWNTO 0);
 
 BEGIN
-	q    <= sub_wire0(2047 DOWNTO 0);
+	q    <= sub_wire0(1279 DOWNTO 0);
 
 	altsyncram_component : altsyncram
 	GENERIC MAP (
@@ -70,7 +70,7 @@ BEGIN
 		outdata_aclr_a => "NONE",
 		outdata_reg_a => "CLOCK0",
 		widthad_a => 8,
-		width_a => 2048,
+		width_a => 1280,
 		width_byteena_a => 1
 	)
 	PORT MAP (
@@ -112,7 +112,7 @@ END SYN;
 -- Retrieval info: PRIVATE: SingleClock NUMERIC "1"
 -- Retrieval info: PRIVATE: UseDQRAM NUMERIC "0"
 -- Retrieval info: PRIVATE: WidthAddr NUMERIC "8"
--- Retrieval info: PRIVATE: WidthData NUMERIC "2048"
+-- Retrieval info: PRIVATE: WidthData NUMERIC "1280"
 -- Retrieval info: PRIVATE: rden NUMERIC "0"
 -- Retrieval info: LIBRARY: altera_mf altera_mf.altera_mf_components.all
 -- Retrieval info: CONSTANT: ADDRESS_ACLR_A STRING "NONE"
@@ -127,14 +127,14 @@ END SYN;
 -- Retrieval info: CONSTANT: OUTDATA_ACLR_A STRING "NONE"
 -- Retrieval info: CONSTANT: OUTDATA_REG_A STRING "CLOCK0"
 -- Retrieval info: CONSTANT: WIDTHAD_A NUMERIC "8"
--- Retrieval info: CONSTANT: WIDTH_A NUMERIC "2048"
+-- Retrieval info: CONSTANT: WIDTH_A NUMERIC "1280"
 -- Retrieval info: CONSTANT: WIDTH_BYTEENA_A NUMERIC "1"
 -- Retrieval info: USED_PORT: address 0 0 8 0 INPUT NODEFVAL "address[7..0]"
 -- Retrieval info: USED_PORT: clock 0 0 0 0 INPUT VCC "clock"
--- Retrieval info: USED_PORT: q 0 0 2048 0 OUTPUT NODEFVAL "q[2047..0]"
+-- Retrieval info: USED_PORT: q 0 0 1280 0 OUTPUT NODEFVAL "q[1279..0]"
 -- Retrieval info: CONNECT: @address_a 0 0 8 0 address 0 0 8 0
 -- Retrieval info: CONNECT: @clock0 0 0 0 0 clock 0 0 0 0
--- Retrieval info: CONNECT: q 0 0 2048 0 @q_a 0 0 2048 0
+-- Retrieval info: CONNECT: q 0 0 1280 0 @q_a 0 0 1280 0
 -- Retrieval info: GEN_FILE: TYPE_NORMAL ROM_BLUE.vhd TRUE
 -- Retrieval info: GEN_FILE: TYPE_NORMAL ROM_BLUE.inc FALSE
 -- Retrieval info: GEN_FILE: TYPE_NORMAL ROM_BLUE.cmp TRUE

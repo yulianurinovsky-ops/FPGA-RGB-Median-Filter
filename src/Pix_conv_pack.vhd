@@ -8,8 +8,8 @@ package Pix_conv_pack is
     -- Image and pixel configuration constants
     constant pic_width  : positive := 256;
     constant pic_height : positive := 256;
-    constant color_size : positive := 8;
-    constant row_len    : positive := (color_size * pic_width) - 1;  -- 2047 for 8-bit color and 256-pixel width
+    constant color_size : positive := 5;
+    constant row_len    : positive := (color_size * pic_width) - 1;  -- 1279 for 5-bit color and 256-pixel width
 
     -- Pixel and array type definitions
     subtype pixel     is std_logic_vector((color_size - 1) downto 0);

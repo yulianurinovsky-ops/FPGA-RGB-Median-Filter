@@ -34,3 +34,6 @@ run/output_files/*
 !run/output_files/*.flow.rpt
 !run/output_files/*.txt
 !run/output_files/*.json
+
+# Local board results (commit deliberately only if needed).
+run/board_results/

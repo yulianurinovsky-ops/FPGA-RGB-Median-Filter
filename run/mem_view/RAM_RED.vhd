@@ -44,19 +44,19 @@ ENTITY RAM_RED IS
 	(
 		address		: IN STD_LOGIC_VECTOR (7 DOWNTO 0);
 		clock		: IN STD_LOGIC  := '1';
-		data		: IN STD_LOGIC_VECTOR (2047 DOWNTO 0);
+		data		: IN STD_LOGIC_VECTOR (1279 DOWNTO 0);
 		wren		: IN STD_LOGIC ;
-		q		: OUT STD_LOGIC_VECTOR (2047 DOWNTO 0)
+		q		: OUT STD_LOGIC_VECTOR (1279 DOWNTO 0)
 	);
 END RAM_RED;
 
 
 ARCHITECTURE SYN OF ram_red IS
 
-	SIGNAL sub_wire0	: STD_LOGIC_VECTOR (2047 DOWNTO 0);
+	SIGNAL sub_wire0	: STD_LOGIC_VECTOR (1279 DOWNTO 0);
 
 BEGIN
-	q    <= sub_wire0(2047 DOWNTO 0);
+	q    <= sub_wire0(1279 DOWNTO 0);
 
 	altsyncram_component : altsyncram
 	GENERIC MAP (
@@ -72,7 +72,7 @@ BEGIN
 		power_up_uninitialized => "FALSE",
 		read_during_write_mode_port_a => "NEW_DATA_NO_NBE_READ",
 		widthad_a => 8,
-		width_a => 2048,
+		width_a => 1280,
 		width_byteena_a => 1
 	)
 	PORT MAP (
@@ -121,7 +121,7 @@ END SYN;
 -- Retrieval info: PRIVATE: UseDQRAM NUMERIC "1"
 -- Retrieval info: PRIVATE: WRCONTROL_ACLR_A NUMERIC "0"
 -- Retrieval info: PRIVATE: WidthAddr NUMERIC "8"
--- Retrieval info: PRIVATE: WidthData NUMERIC "2048"
+-- Retrieval info: PRIVATE: WidthData NUMERIC "1280"
 -- Retrieval info: PRIVATE: rden NUMERIC "0"
 -- Retrieval info: LIBRARY: altera_mf altera_mf.altera_mf_components.all
 -- Retrieval info: CONSTANT: CLOCK_ENABLE_INPUT_A STRING "BYPASS"
@@ -136,18 +136,18 @@ END SYN;
 -- Retrieval info: CONSTANT: POWER_UP_UNINITIALIZED STRING "FALSE"
 -- Retrieval info: CONSTANT: READ_DURING_WRITE_MODE_PORT_A STRING "NEW_DATA_NO_NBE_READ"
 -- Retrieval info: CONSTANT: WIDTHAD_A NUMERIC "8"
--- Retrieval info: CONSTANT: WIDTH_A NUMERIC "2048"
+-- Retrieval info: CONSTANT: WIDTH_A NUMERIC "1280"
 -- Retrieval info: CONSTANT: WIDTH_BYTEENA_A NUMERIC "1"
 -- Retrieval info: USED_PORT: address 0 0 8 0 INPUT NODEFVAL "address[7..0]"
 -- Retrieval info: USED_PORT: clock 0 0 0 0 INPUT VCC "clock"
--- Retrieval info: USED_PORT: data 0 0 2048 0 INPUT NODEFVAL "data[2047..0]"
--- Retrieval info: USED_PORT: q 0 0 2048 0 OUTPUT NODEFVAL "q[2047..0]"
+-- Retrieval info: USED_PORT: data 0 0 1280 0 INPUT NODEFVAL "data[1279..0]"
+-- Retrieval info: USED_PORT: q 0 0 1280 0 OUTPUT NODEFVAL "q[1279..0]"
 -- Retrieval info: USED_PORT: wren 0 0 0 0 INPUT NODEFVAL "wren"
 -- Retrieval info: CONNECT: @address_a 0 0 8 0 address 0 0 8 0
 -- Retrieval info: CONNECT: @clock0 0 0 0 0 clock 0 0 0 0
--- Retrieval info: CONNECT: @data_a 0 0 2048 0 data 0 0 2048 0
+-- Retrieval info: CONNECT: @data_a 0 0 1280 0 data 0 0 1280 0
 -- Retrieval info: CONNECT: @wren_a 0 0 0 0 wren 0 0 0 0
--- Retrieval info: CONNECT: q 0 0 2048 0 @q_a 0 0 2048 0
+-- Retrieval info: CONNECT: q 0 0 1280 0 @q_a 0 0 1280 0
 -- Retrieval info: GEN_FILE: TYPE_NORMAL RAM_RED.vhd TRUE
 -- Retrieval info: GEN_FILE: TYPE_NORMAL RAM_RED.inc FALSE
 -- Retrieval info: GEN_FILE: TYPE_NORMAL RAM_RED.cmp TRUE

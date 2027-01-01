@@ -1,1 +1,3 @@
-Save red.mif, green.mif and blue.mif in this folder.
+5-bit project: compile the new Quartus revisions before using any SOF.
+Old 8-bit SOF, reports and RAM dumps are in Git history, not in this folder.
+Export new hardware RAM MIF files to run/board_results/ (create it first).

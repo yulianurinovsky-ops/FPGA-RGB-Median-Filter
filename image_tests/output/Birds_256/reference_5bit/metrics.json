@@ -1,0 +1,8 @@
+{
+  "source": "Python software reference only; not a hardware result",
+  "bits_per_channel": 5,
+  "rom_word_bits": 1280,
+  "noisy_8bit_psnr_db": 18.089828121525876,
+  "noisy_5bit_psnr_db": 18.053440269553487,
+  "expected_filtered_5bit_psnr_db": 23.800498761823725
+}

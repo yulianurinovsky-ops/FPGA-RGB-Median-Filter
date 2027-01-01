@@ -3,6 +3,7 @@ import argparse
 import numpy as np
 from PIL import Image
 import matplotlib.pyplot as plt
+from pixel_format import PIXEL_BITS, WORD_BITS, ADDRESS_BITS, quantize_rgb
 
 
 # ==========================================
@@ -15,8 +16,8 @@ WIDTH = 256
 HEIGHT = 256
 CHANNELS = 3
 
-BITS_PER_PIXEL = 8
-WORD_WIDTH = WIDTH * BITS_PER_PIXEL
+BITS_PER_PIXEL = PIXEL_BITS
+WORD_WIDTH = WORD_BITS
 
 NOISE_FRACTION = 0.05
 SEED = 42
@@ -98,6 +99,9 @@ def raw_to_mif(raw_path, mif_dir):
         CHANNELS
     )
 
+    # Quantize 8-bit RAW to the five MSBs of every channel.
+    rgb = quantize_rgb(rgb)
+
     # Create MIF directory
     mif_dir.mkdir(
         parents=True,
@@ -127,15 +131,15 @@ def raw_to_mif(raw_path, mif_dir):
             # Generate memory contents
             for row in range(HEIGHT):
 
-                # Convert 256 pixels to 2048 bits
+                # Pack 256 5-bit pixels into one 1280-bit word
                 word = "".join(
-                    f"{int(pixel):08b}"
+                    f"{int(pixel):0{BITS_PER_PIXEL}b}"
                     for pixel in rgb[row, :, channel]
                 )
 
                 # Write address and data
                 file.write(
-                    f"    {row:08b} : {word};\n"
+                    f"    {row:0{ADDRESS_BITS}b} : {word};\n"
                 )
 
             file.write("END;\n")
@@ -177,7 +181,7 @@ def verify_mif(path, expected_channel):
         word = word.strip()
 
         # Validate address and data widths
-        if len(address) != 8:
+        if len(address) != ADDRESS_BITS:
 
             raise ValueError(
                 f"Incorrect address width in {path}"
@@ -198,8 +202,8 @@ def verify_mif(path, expected_channel):
 
         # Convert binary data back to pixels
         row_pixels = [
-            int(word[i:i + 8], 2)
-            for i in range(0, WORD_WIDTH, 8)
+            int(word[i:i + BITS_PER_PIXEL], 2)
+            for i in range(0, WORD_WIDTH, BITS_PER_PIXEL)
         ]
 
         rows.append(row_pixels)
@@ -210,7 +214,7 @@ def verify_mif(path, expected_channel):
         dtype=np.uint8
     )
 
-    # Compare with original RAW data
+    # Compare with quantized RAW data
     if actual_channel.shape != (
             HEIGHT,
             WIDTH

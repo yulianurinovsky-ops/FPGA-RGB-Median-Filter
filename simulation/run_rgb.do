@@ -38,7 +38,7 @@ add wave $core/buff_en_r $core/write_en_r
 run 12 us
 set done_value [examine -radix binary /tb_proj_top/done]
 puts "DONE after simulation: $done_value"
-puts "Memory instances (locate RAM_R, RAM_G, RAM_B arrays, each 256 x 2048):"
+puts "Memory instances (locate RAM_R, RAM_G, RAM_B arrays, each 256 x 1280):"
 mem list -r $core
 
 # The exact internal memory paths depend on the ModelSim library version.
